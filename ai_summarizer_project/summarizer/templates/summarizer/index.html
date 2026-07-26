@@ -1,0 +1,104 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Précis — AI Text Summarizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Source+Sans+3:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'summarizer/style.css' %}">
+</head>
+<body>
+
+    <header class="masthead">
+        <div class="masthead-inner">
+            <span class="masthead-mark">§</span>
+            <div>
+                <h1 class="masthead-title">Précis</h1>
+                <p class="masthead-sub">An editor's tool for compressing long text into what matters</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="desk">
+
+        <section class="input-panel">
+            <form method="post" class="summary-form">
+                {% csrf_token %}
+
+                <label for="{{ form.text.id_for_label }}" class="field-label">Manuscript</label>
+                {{ form.text }}
+                {% if form.text.errors %}
+                    <p class="field-error">{{ form.text.errors.0 }}</p>
+                {% endif %}
+
+                <fieldset class="length-choice">
+                    <legend class="field-label">Target length</legend>
+                    <div class="radio-row">
+                        {% for radio in form.summary_length %}
+                            <label class="radio-pill">
+                                {{ radio.tag }}
+                                <span>{{ radio.choice_label }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <button type="submit" class="submit-btn">Condense it</button>
+            </form>
+
+            {% if error_message %}
+                <div class="alert-error">
+                    <strong>Couldn't summarize:</strong> {{ error_message }}
+                </div>
+            {% endif %}
+        </section>
+
+        {% if summary_result %}
+        <section class="result-panel">
+            <div class="result-header">
+                <h2>Summary</h2>
+                <span class="stamp">DRAFT REDUCED</span>
+            </div>
+
+            <p class="summary-text">{{ summary_result }}</p>
+
+            {% with last=recent_summaries.0 %}
+            <div class="compression-strip" aria-hidden="false">
+                <div class="compression-labels">
+                    <span>{{ last.original_word_count }} words</span>
+                    <span class="arrow">&rarr;</span>
+                    <span>{{ last.summary_word_count }} words</span>
+                </div>
+                <div class="compression-track">
+                    <div class="compression-fill" style="width: {{ last.compression_percent }}%;"></div>
+                </div>
+                <span class="compression-percent">{{ last.compression_percent }}% shorter</span>
+            </div>
+            {% endwith %}
+        </section>
+        {% endif %}
+
+        {% if recent_summaries %}
+        <section class="history-panel">
+            <h3 class="history-title">Recent drafts</h3>
+            <ul class="history-list">
+                {% for item in recent_summaries %}
+                <li class="history-item">
+                    <span class="history-meta">{{ item.created_at|date:"d M, H:i" }} · {{ item.compression_percent }}% shorter</span>
+                    <p class="history-text">{{ item.summary_text|truncatewords:28 }}</p>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+
+    </main>
+
+    <footer class="colophon">
+        Built with Django · OpenAI API · Practice project for interview prep
+    </footer>
+
+</body>
+</html>
